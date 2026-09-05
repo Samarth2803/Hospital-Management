@@ -1,0 +1,13 @@
+{
+  "name": "dypatil-hospital-management",
+  "version": "1.0.0",
+  "description": "D. Y. Patil Hospital Management System Kolhapur",
+  "scripts": {
+    "install-all": "npm --prefix server install && npm --prefix client install",
+    "seed": "npm --prefix server run seed",
+    "server": "npm --prefix server run dev",
+    "client": "npm --prefix client run dev",
+    "dev": "node run-dev.js"
+  },
+  "devDependencies": {}
+}
