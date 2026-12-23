@@ -1,118 +1,255 @@
-# 🏥 D. Y. Patil Hospital Management System (Kolhapur)
-> **Final Year Project** • Developed for **D. Y. Patil Medical College, Hospital & Research Centre, Kadamwadi, Kolhapur**  
-> *Affiliated with D. Y. Patil Education Society (Deemed to be University), Kolhapur, Maharashtra 416003*
+<div align="center">
+
+<img src="docs/assets/banner.svg" alt="D. Y. Patil Hospital Management System Banner" width="100%" />
+
+<br /><br />
+
+<p>
+  <img src="https://img.shields.io/badge/React-18.3.1-0d9488?style=flat-square&logo=react&logoColor=white" alt="React 18.3.1" />
+  <img src="https://img.shields.io/badge/Vite-6.1.0-059669?style=flat-square&logo=vite&logoColor=white" alt="Vite 6.1.0" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4.17-0f172a?style=flat-square&logo=tailwindcss&logoColor=38bdf8" alt="Tailwind CSS 3.4.17" />
+  <img src="https://img.shields.io/badge/Express-4.21.2-047857?style=flat-square&logo=express&logoColor=white" alt="Express 4.21.2" />
+  <img src="https://img.shields.io/badge/sql.js-1.14.2-0284c7?style=flat-square&logo=sqlite&logoColor=white" alt="sql.js 1.14.2" />
+  <img src="https://img.shields.io/badge/JWT-9.0.2-1e40af?style=flat-square&logo=jsonwebtokens&logoColor=white" alt="JWT 9.0.2" />
+  <img src="https://img.shields.io/badge/bcryptjs-2.4.3-334155?style=flat-square&logo=npm&logoColor=white" alt="bcryptjs 2.4.3" />
+</p>
+
+<p>
+  <a href="#why-this-project">Why This Project</a> ·
+  <a href="#key-features">Features</a> ·
+  <a href="#system-architecture">Architecture</a> ·
+  <a href="#tech-stack">Tech Stack</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#environment-variables">Environment</a> ·
+  <a href="#api-reference">API Reference</a> ·
+  <a href="#database-schema">Database</a>
+</p>
+
+</div>
 
 ---
 
-## 🌟 Project Overview
-The **D. Y. Patil Hospital Management System** is a modern, full-stack digital healthcare and OPD management platform. It provides dedicated, role-based workflows for **Hospital Administrators**, **Specialist Doctors**, and **Patients/Users**, tailored specifically to clinical workflows in Kolhapur and Western Maharashtra.
+## Why This Project?
 
-Key capabilities:
-- **Zero External Server Dependency**: Built with an embedded, zero-configuration SQLite WebAssembly database engine (`sql.js`), saving directly to disk (`server/data/dypatil_hospital.db`).
-- **1-Click Demo Logins**: Instant login buttons for Admin, Doctors across specialties, and Patients for swift presentation and viva demonstration.
-- **Appointment Conflict Protection**: Prevents double-booking and time-slot collisions for doctors and patients in real-time.
-- **Clinical Prescriptions**: Official, printable prescription slips formatted with D. Y. Patil Hospital letterhead, doctor credentials, clinical observations, diagnosis, and structured medication timings.
-- **Admin Insights & Billing Analytics**: Real-time KPI statistics tracking total patients, active faculty, OPD volume, and consultation revenues.
+**Problem:** Academic and small-clinic Outpatient Department (OPD) workflows frequently suffer from fragmented appointment tracking, manual double-booking collisions, paper-only prescriptions, and complex database setups that fail during local evaluation or onboarding.
+
+**Solution:** The **D. Y. Patil Hospital Management System** (tailored for *D. Y. Patil Medical College, Hospital & Research Centre, Kadamwadi, Kolhapur*) unifies **Admin, Doctor, and Patient** workflows inside a single full-stack web application backed by an embedded **WebAssembly SQLite (`sql.js`)** database. It enforces real-time **HTTP 409** slot conflict protection for both doctors and patients, stores structured JSON prescriptions for printable letterhead slips, and boots on any machine with zero external database servers.
 
 ---
 
-## 🛠️ Technology Stack
+## Key Features
 
-| Layer | Technology | Purpose |
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Administrator Portal (`/admin`)
+- **Executive KPI Dashboard:** Live active doctor count, patient totals, appointment status breakdown, department inflow distribution, and estimated consultation revenue (`₹`) from completed visits.
+- **Doctor Registry CRUD:** Add, edit, toggle active/inactive availability, or delete consultants with qualifications, fees, OPD chamber rooms, days, and consultation hours.
+- **Patient Oversight:** Inspect registered patient demographics, blood groups, allergies, emergency contacts, and appointment totals; remove records with cascading cleanup.
+- **Master OPD Schedule:** Filter hospital-wide appointments by `status`, `department_id`, `doctor_id`, or `date`.
+
+</td>
+<td width="50%" valign="top">
+
+### Doctor Workstation (`/doctor`)
+- **Today's OPD Queue:** Real-time summary (`todayCount`, `pendingCount`, `completedCount`, `totalCount`) and filterable queue sorted by date and time slot.
+- **Consultation Recording:** Log clinical observations, official diagnosis, and structured medication lists inside [ConsultationModal.jsx](client/src/components/ConsultationModal.jsx); saving automatically marks the visit `completed`.
+- **Status Management:** Transition assigned appointments across `pending`, `confirmed`, `completed`, and `cancelled` with optional cancellation reasons.
+- **Treated Patient History:** View unique treated patients with visit counts, last visit dates, and full longitudinal visit histories across departments.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Patient Portal (`/patient`)
+- **Live Slot Booking:** Browse **7 bilingual (English & Marathi)** departments and doctors, check real-time availability across **15 daily 30-minute OPD slots** (`09:00 AM–12:30 PM`, `02:00 PM–05:00 PM`), and confirm visits.
+- **Appointment Tracker:** Review upcoming, pending, completed, and cancelled appointments with color-coded status badges via [StatusBadge.jsx](client/src/components/StatusBadge.jsx).
+- **Printable E-Prescriptions:** Open structured JSON prescriptions formatted on D. Y. Patil Hospital letterhead inside [PrescriptionModal.jsx](client/src/components/PrescriptionModal.jsx) with one-click print/download (`window.print()`).
+- **Health Card Profile:** Maintain contact info, DOB, gender, blood group, Kolhapur address/pincode, allergies, medical history, and emergency contacts.
+
+</td>
+<td width="50%" valign="top">
+
+### Platform Security & Reliability
+- **Dual-Layer RBAC:** Express `authenticate` + `authorize(...roles)` middleware verifies Bearer JWTs (`7d` expiry) and re-queries SQLite on every protected call; React's [ProtectedRoute.jsx](client/src/components/ProtectedRoute.jsx) guards client routes.
+- **Double-Booking Prevention:** Server rejects any non-cancelled collision matching either `(doctor_id, appointment_date, time_slot)` or `(patient_id, appointment_date, time_slot)` with `HTTP 409 Conflict`.
+- **Zero-Config Persistence:** `sql.js` persists directly to `server/data/dypatil_hospital.db` using a `100ms` debounced disk write plus an immediate `process.on('exit')` flush.
+- **Salted Auth & Demo UX:** Passwords hashed with `bcryptjs` (`10` salt rounds); `/login` offers 1-click demo sign-in presets for rapid live evaluation without exposing plaintext credentials in documentation.
+
+</td>
+</tr>
+</table>
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    Browser["Web Browser"]
+
+    subgraph Frontend["Client SPA (Vite Dev Server :5173)"]
+        React["React 18.3 + Tailwind CSS 3.4"]
+        Router["React Router 6.29 + ProtectedRoute"]
+        Axios["Axios 1.7 (Bearer JWT Interceptor)"]
+    end
+
+    subgraph Backend["Backend API (Express 4.21 :5000)"]
+        Proxy["/api Route Handlers (6 Modules)"]
+        MW["auth.js (JWT + RBAC Middleware)"]
+        Ctrl["Controllers (6 Modules)"]
+    end
+
+    subgraph Persistence["Embedded Storage"]
+        SQL["sql.js 1.14.2 (SQLite WASM)"]
+        DB[("server/data/dypatil_hospital.db")]
+    end
+
+    Browser --> React
+    React --> Router --> Axios
+    Axios -- "HTTP /api (Vite proxy -> :5000)" --> Proxy
+    Proxy --> MW --> Ctrl
+    Ctrl --> SQL
+    SQL -- "100ms debounced write + exit flush" --> DB
+```
+
+### Verified Codebase & Dataset Summary
+
+> No ML models or latency benchmarks exist in this repository. The table below records verified architectural counts and seeded dataset metrics directly from the source files.
+
+| Metric | Value | Source |
 | :--- | :--- | :--- |
-| **Frontend** | **React 18 + Vite** | High-performance Single Page Application (SPA) |
-| **Styling** | **Tailwind CSS** | Clean medical aesthetic (Teal & Emerald theme) |
-| **Icons** | **Lucide React** | Modern, accessible SVG medical iconography |
-| **HTTP Client** | **Axios** | Interceptors for JWT auth token management |
-| **Backend** | **Node.js + Express.js** | RESTful API with modular route & controller architecture |
-| **Authentication** | **JWT + Bcrypt.js** | Secure token-based auth with salted password hashing |
-| **Database** | **SQLite (`sql.js`)** | Zero-configuration, ACID-compliant database with disk persistence |
+| Role-Based Portals | `3` (`admin`, `doctor`, `patient`) | [client/src/App.jsx](client/src/App.jsx) |
+| Client Routes | `14` (`3` public + `11` protected) | [client/src/App.jsx](client/src/App.jsx) |
+| REST API Endpoints | `28` across `6` routers + `/api/health` | [server/src/index.js](server/src/index.js), [server/src/routes/](server/src/routes/) |
+| SQLite Tables / Indexes | `5` tables / `3` indexes | [server/src/config/db.js](server/src/config/db.js) |
+| Daily OPD Time Slots | `15` (30-min intervals) | [appointmentController.js](server/src/controllers/appointmentController.js) |
+| Pre-Seeded Departments | `7` bilingual English & Marathi units | [server/src/utils/seed.js](server/src/utils/seed.js) |
+| Pre-Seeded Records | `7` doctors · `7` patients · `9` appointments | [server/src/utils/seed.js](server/src/utils/seed.js) |
+| E2E Verification Checks | `11` automated API workflow checks | [test_e2e.js](test_e2e.js) |
 
 ---
 
-## 🔑 Pre-Seeded Demo Credentials
+## Tech Stack
 
-You can log in manually using the credentials below, or simply click the **1-Click Demo Login** buttons on the login screen (`/login`):
-
-| Role | Name & Department | Email | Password | Location / Room |
-| :--- | :--- | :--- | :--- | :--- |
-| **🛡️ Admin** | Medical Superintendent | `admin@hospital.com` | `admin123` | Superintendent Office |
-| **👨‍⚕️ Doctor** | Dr. Ravindra V. Patil *(Cardiology)* | `dr.patil@hospital.com` | `doctor123` | OPD-102 (Super Specialty) |
-| **👨‍⚕️ Doctor** | Dr. Suresh A. Kulkarni *(Orthopedics)* | `dr.kulkarni@hospital.com` | `doctor123` | OPD-114 (1st Floor) |
-| **👨‍⚕️ Doctor** | Dr. Sunita M. Deshmukh *(Pediatrics)* | `dr.deshmukh@hospital.com` | `doctor123` | OPD-305 (Mother & Child) |
-| **👨‍⚕️ Doctor** | Dr. Mahesh S. Jadhav *(Neurology)* | `dr.jadhav@hospital.com` | `doctor123` | OPD-208 (2nd Floor) |
-| **👨‍⚕️ Doctor** | Dr. Anand B. Joshi *(General Medicine)* | `dr.joshi@hospital.com` | `doctor123` | OPD-108 (1st Floor) |
-| **🧑 Patient** | Sachin Ramesh Kadam | `patient@hospital.com` | `patient123` | 5th Lane, Rajarampuri, Kolhapur |
-
----
-
-## 🏛️ System Features by Role
-
-### 1. 🛡️ Administrator Portal (`/admin`)
-- **Executive KPI Dashboard**: Total active doctors, registered patients, total appointments, completed visits, and total consultation revenue (₹).
-- **OPD Inflow Analytics**: Department-wise patient volume distribution and status breakdown (Confirmed, Completed, Pending, Cancelled).
-- **Doctor Registry Management (CRUD)**:
-  - Add new doctors with department, qualifications (MBBS, MD, MS, DM), consultation fees, chamber room, and OPD timings.
-  - Edit consulting hours, fees, or toggle active/on-leave status.
-  - Permanently remove doctor records.
-- **Patient Registry Oversight**: Search and view all registered patients across Kolhapur localities (Rajarampuri, Tarabai Park, Shahupuri, Rankala), emergency contacts, blood groups, and medical histories.
-- **Master OPD Schedule**: Filterable log of all hospital appointments with doctor, patient, date, and status filters.
-
-### 2. 👨‍⚕️ Doctor Portal (`/doctor`)
-- **Today's OPD Queue**: Real-time queue of scheduled patients for the current day.
-- **Patient Clinical Evaluation**:
-  - Review patient complaint, medical history, blood group, and known drug allergies.
-  - Record vital signs (BP, Pulse, physical findings) and clinical notes.
-  - Record official **Clinical Diagnosis** (e.g., *Stage 1 Essential Hypertension*).
-  - Prescribe medicines with dosage, timing (Before/After Meals), and treatment duration.
-  - One-click completion that generates the official prescription.
-- **My Schedule**: Comprehensive filter for Upcoming, Today, and Past appointments.
-- **Treated Patient Records**: Longitudinal clinical history of all patients treated by the doctor.
-
-### 3. 🧑 Patient / User Portal (`/patient`)
-- **Interactive OPD Booking**:
-  - Select clinical department -> choose specialist doctor.
-  - Live 30-minute time-slot availability check (automatically greys out already-booked slots to prevent double-booking).
-  - Enter chief symptoms / complaint and confirm visit.
-- **My Appointments Tracker**:
-  - Status badges (`Confirmed`, `Pending`, `Completed`, `Cancelled`).
-  - Cancel upcoming visits with a documented cancellation reason.
-- **Official Digital Prescription**:
-  - View and print official prescription slips on D. Y. Patil Hospital letterhead with doctor's digital seal.
-- **Medical Health Card / Profile**:
-  - Manage blood group, emergency contact, drug allergies, chronic ailments, and residential address in Kolhapur.
+| Layer | Package | Version | Role |
+| :--- | :--- | :--- | :--- |
+| **UI Library** | `react` / `react-dom` | `^18.3.1` | Component-based SPA rendering |
+| **Routing** | `react-router-dom` | `^6.29.0` | Public and role-guarded client routing |
+| **Build Tool** | `vite` / `@vitejs/plugin-react` | `^6.1.0` / `^4.3.4` | Fast dev server (`:5173`), `/api` proxy, bundling |
+| **Styling** | `tailwindcss` / `postcss` / `autoprefixer` | `^3.4.17` / `^8.5.2` / `^10.4.20` | Utility-first UI with custom hospital tokens |
+| **Icons & Utilities** | `lucide-react` / `clsx` / `tailwind-merge` | `^0.475.0` / `^2.1.1` / `^2.6.0` | Medical iconography and class composition |
+| **HTTP Client** | `axios` | `^1.7.9` | Centralized `/api` client with JWT/401 interceptors |
+| **API Framework** | `express` | `^4.21.2` | REST server (`:5000`), routing, error handling |
+| **Database Engine** | `sql.js` | `^1.14.2` | Embedded SQLite via WebAssembly with disk export |
+| **Auth & Security** | `jsonwebtoken` / `bcryptjs` | `^9.0.2` / `^2.4.3` | Stateless JWT (`7d`) & salted password hashing |
+| **Config & CORS** | `dotenv` / `cors` | `^16.4.7` / `^2.8.5` | Env loading and cross-origin request headers |
+| **Dev Tooling** | `nodemon` | `^3.1.9` | Auto-restart for backend development |
 
 ---
 
-## 🚀 How to Run the Project
+## Project Structure
+
+```text
+Hospital-Management/
+├── client/                              # React 18 + Vite frontend (:5173)
+│   ├── src/
+│   │   ├── components/                  # Navbar, ProtectedRoute, StatusBadge, Modals
+│   │   │   ├── ConsultationModal.jsx    # Doctor vitals, diagnosis & Rx builder
+│   │   │   └── PrescriptionModal.jsx    # Printable hospital letterhead Rx slip
+│   │   ├── context/AuthContext.jsx      # Auth state, login, demoLogin, logout
+│   │   ├── pages/
+│   │   │   ├── admin/                   # AdminDashboard, Doctor/PatientManagement, Overview
+│   │   │   ├── doctor/                  # DoctorDashboard, Appointments, Patients
+│   │   │   ├── patient/                 # PatientDashboard, Book, MyAppointments, Profile
+│   │   │   └── LandingPage / LoginPage / RegisterPage
+│   │   ├── services/api.js              # Axios instance & JWT/401 interceptors
+│   │   └── App.jsx                      # 14 route definitions (3 public, 11 protected)
+│   ├── tailwind.config.js               # Brand emerald & hospital teal/navy tokens
+│   └── vite.config.js                   # Port 5173 & /api -> :5000 dev proxy
+├── server/                              # Express 4.21 REST API (:5000)
+│   └── src/
+│       ├── config/db.js                 # sql.js init, 5 tables, 3 indexes, disk flush
+│       ├── controllers/                 # admin, appointment, auth, department, doctor, patient
+│       ├── middleware/auth.js           # authenticate & authorize(...roles) middleware
+│       ├── routes/                      # 6 modular Express routers
+│       ├── utils/seed.js                # Kolhapur hospital sample data seeder
+│       └── index.js                     # Express bootstrap, CORS, logger, /api/health
+├── docs/
+│   └── assets/banner.svg                # Custom SVG hero banner
+├── run-dev.js                           # Spawns server (npm start) & client (npm run dev)
+├── test_e2e.js                          # 11-step automated API & workflow verification
+└── package.json                         # Root scripts (install-all, seed, server, client, dev)
+```
+
+---
+
+## Quick Start
 
 ### Prerequisites
-- Node.js (v18, v20, v22, or v24)
-- Web browser (Chrome, Edge, Firefox, Safari)
+- **Node.js** `v18+` (with `npm`; `test_e2e.js` uses global `fetch`)
+- Git
 
-### Quick Start (Single Command)
-Open a terminal in the project directory:
+### 1. Clone, Install, Seed & Run
 
-```bash
-# Start both Backend and Frontend concurrently
+This generates the gitignored dependencies (`node_modules/`) and embedded SQLite database (`server/data/dypatil_hospital.db`).
+
+**Windows (PowerShell):**
+```powershell
+git clone https://github.com/Samarth2803/Hospital-Management.git
+cd Hospital-Management
+npm run install-all
+npm run seed
 npm run dev
 ```
 
-- **Frontend Portal**: Open [http://localhost:5173](http://localhost:5173) in your browser.
-- **Backend API**: Running at [http://localhost:5000](http://localhost:5000).
-
-### Additional Scripts
+**macOS / Linux (Bash):**
 ```bash
-# Re-seed the database with realistic Kolhapur data
+git clone https://github.com/Samarth2803/Hospital-Management.git
+cd Hospital-Management
+npm run install-all
 npm run seed
-
-# Run automated end-to-end verification test suite
-node test_e2e.js
+npm run dev
 ```
+
+Once running:
+- **Frontend Portal:** `http://localhost:5173`
+- **Backend API:** `http://localhost:5000`
+- **Health Endpoint:** `http://localhost:5000/api/health`
+
+> **Demo Access:** Running `npm run seed` prints the seeded Admin, Doctor, and Patient login credentials locally in your terminal. You can also use the **1-Click Demo Login** buttons on `http://localhost:5173/login`—no credentials are committed to this README.
+
+### 2. Run Scripts & End-to-End Verification
+
+| Command | Action |
+| :--- | :--- |
+| `npm run install-all` | Installs npm dependencies in both `server/` and `client/` |
+| `npm run seed` | Resets & seeds `server/data/dypatil_hospital.db` (7 departments, 7 doctors, 7 patients, 9 appointments) |
+| `npm run dev` | Starts backend (`node src/index.js`) and frontend (`vite`) concurrently via [run-dev.js](run-dev.js) |
+| `npm run server` | Runs only the backend with `nodemon src/index.js` |
+| `npm run client` | Runs only the Vite frontend dev server |
+| `node test_e2e.js` | Runs all 11 API workflow checks against a live server on `:5000` (health, RBAC, booking, HTTP 409 conflict, consultation, cancellation) |
+
+> **Note:** `test_e2e.js` creates live test appointments against the running SQLite file. Run `npm run seed` afterward to restore a clean demo state.
 
 ---
 
-## 🗄️ Database Architecture (Relational SQLite)
+## Environment Variables
+
+This repository does **not** include a `.env.example` file. The table below documents only the `process.env` keys directly referenced in the server source code (`server/src/index.js` and `server/src/middleware/auth.js`). No `.env` file is required for local development.
+
+| Variable | File | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `PORT` | `server/src/index.js` | `5000` | Port the Express HTTP server listens on |
+| `JWT_SECRET` | `server/src/middleware/auth.js` | *Redacted dev fallback* | Signing secret for JWT tokens (`7d` expiry). Always override with a strong value outside local development. |
+
+---
+
+## Database Schema
+
+Initialized automatically on startup by [server/src/config/db.js](server/src/config/db.js) with indexes `idx_appointments_patient`, `idx_appointments_doctor`, and `idx_appointments_date`.
 
 ```mermaid
 erDiagram
@@ -126,7 +263,7 @@ erDiagram
     USERS {
         int id PK
         string name
-        string email
+        string email UK
         string password_hash
         string role "admin | doctor | patient"
         string phone
@@ -136,8 +273,9 @@ erDiagram
     DEPARTMENTS {
         int id PK
         string name
-        string code
+        string code UK
         string description
+        string icon
         string opd_floor
     }
 
@@ -153,6 +291,7 @@ erDiagram
         string available_time_start
         string available_time_end
         string room_number
+        string bio
         int is_active
     }
 
@@ -188,59 +327,120 @@ erDiagram
 
 ---
 
-## 📡 REST API Documentation
+## API Reference
 
-### Authentication & Profiles
-- `POST /api/auth/login`: Authenticate with email and password, returns JWT token and role profile.
-- `POST /api/auth/register`: Register new patient with medical demographics.
-- `GET /api/auth/me`: Retrieve current logged-in user profile.
+Base URL: `http://localhost:5000/api` · Protected routes expect `Authorization: Bearer <JWT>`.
 
-### Admin Management (`role: admin`)
-- `GET /api/admin/stats`: KPI metrics, revenue summary, and department distribution.
-- `GET /api/admin/doctors`: Full roster of doctors with departments and status.
-- `POST /api/admin/doctors`: Add a new consultant doctor.
-- `PUT /api/admin/doctors/:id`: Update doctor details and consulting timings.
-- `DELETE /api/admin/doctors/:id`: Remove doctor from registry.
-- `GET /api/admin/patients`: All registered patient medical profiles.
-- `DELETE /api/admin/patients/:id`: Delete patient record.
-- `GET /api/admin/appointments`: Global appointments overview with multi-parameter filtering.
+<details>
+<summary><strong>Public &amp; Authentication Endpoints (8)</strong></summary>
 
-### Doctor Workstation (`role: doctor`)
-- `GET /api/doctor/profile`: Attending doctor chamber and department details.
-- `GET /api/doctor/appointments`: Assigned appointment queue (filterable by date and status).
-- `PATCH /api/doctor/appointments/:id/status`: Update status (Confirmed / Completed / Cancelled).
-- `POST /api/doctor/appointments/:id/consultation`: Record clinical notes, diagnosis, and prescription medications.
-- `GET /api/doctor/patients`: Patients treated by the doctor.
-- `GET /api/doctor/patients/:patientId/history`: Complete medical visit history of a patient.
+<br />
 
-### Patient Services (`role: patient`)
-- `GET /api/patient/profile`: Patient health card details.
-- `PUT /api/patient/profile`: Update address, blood group, allergies, emergency contact.
-- `GET /api/patient/appointments`: List of all appointments booked by this patient.
-- `POST /api/appointments`: Book an appointment (with conflict check).
-- `GET /api/appointments/slots`: Live slot availability for a doctor on a specific date.
-- `POST /api/appointments/:id/cancel`: Cancel an appointment with a documented reason.
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | Public | Server status, hospital name, ISO timestamp |
+| `GET` | `/api/departments` | Public | List all departments with active `doctor_count` |
+| `GET` | `/api/departments/:id/doctors` | Public | List active doctors in a department |
+| `GET` | `/api/appointments/slots` | Public | Slot availability (`?doctor_id=&date=`) for 15 OPD slots |
+| `GET` | `/api/appointments/doctors` | Public | Directory of doctors across departments |
+| `POST` | `/api/auth/login` | Public | Authenticate user; returns `token` and role `profile` |
+| `POST` | `/api/auth/register` | Public | Register a new `patient` account in a transaction |
+| `GET` | `/api/auth/me` | Authenticated | Retrieve current user and role-specific profile |
+
+</details>
+
+<details>
+<summary><strong>Appointments Endpoints (3)</strong></summary>
+
+<br />
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/appointments` | Patient | Book an appointment (`HTTP 201`); returns `HTTP 409` on doctor/patient clash |
+| `GET` | `/api/appointments/:id` | Authenticated | Fetch appointment details with doctor, patient, and department info |
+| `POST` | `/api/appointments/:id/cancel` | Owner / Admin | Cancel non-completed appointment with optional `reason` |
+
+**Sample Request — `POST /api/appointments`:**
+```json
+{
+  "doctor_id": 2,
+  "appointment_date": "2026-09-15",
+  "time_slot": "02:00 PM",
+  "reason": "Routine orthopedic follow-up for right knee stiffness"
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Admin Endpoints — <code>role: admin</code> (8)</strong></summary>
+
+<br />
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/admin/stats` | KPI totals, completed revenue (`₹`), `deptDistribution`, last 6 appointments |
+| `GET` | `/api/admin/doctors` | Full roster of doctors with department and schedule metadata |
+| `POST` | `/api/admin/doctors` | Create a new doctor user and profile in a DB transaction |
+| `PUT` | `/api/admin/doctors/:id` | Update doctor details, fees, timings, room, or `is_active` |
+| `DELETE` | `/api/admin/doctors/:id` | Remove doctor user record (cascades profile and appointments) |
+| `GET` | `/api/admin/patients` | List patients with aggregated `total_appointments` |
+| `DELETE` | `/api/admin/patients/:id` | Delete patient user record |
+| `GET` | `/api/admin/appointments` | Global OPD list with `?status=&department_id=&doctor_id=&date=` |
+
+</details>
+
+<details>
+<summary><strong>Doctor Endpoints — <code>role: doctor</code> (6)</strong></summary>
+
+<br />
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/doctor/profile` | Logged-in doctor's chamber, schedule, and department profile |
+| `GET` | `/api/doctor/appointments` | Assigned queue (`?date=&status=`) + summary counters |
+| `PATCH` | `/api/doctor/appointments/:id/status` | Update status (`pending`, `confirmed`, `completed`, `cancelled`) |
+| `POST` | `/api/doctor/appointments/:id/consultation` | Save `doctor_notes`, `diagnosis`, `prescription` (JSON); marks `completed` |
+| `GET` | `/api/doctor/patients` | Unique treated patients with `visit_count` and `last_visit_date` |
+| `GET` | `/api/doctor/patients/:patientId/history` | Full longitudinal visit history for a patient |
+
+</details>
+
+<details>
+<summary><strong>Patient Endpoints — <code>role: patient</code> (3)</strong></summary>
+
+<br />
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/patient/profile` | Retrieve patient health card profile |
+| `PUT` | `/api/patient/profile` | Update name, phone, DOB, gender, blood group, address, allergies, history |
+| `GET` | `/api/patient/appointments` | Fetch all appointments booked by the logged-in patient |
+
+</details>
 
 ---
 
-## 🎓 Final Year Project Viva / Defense Questions
+## Documentation & Assets
 
-### Q1: Why use SQLite via WebAssembly (`sql.js`) instead of external MySQL/MongoDB?
-> **Answer**: `sql.js` compiles official SQLite to WebAssembly, providing an ACID-compliant relational SQL engine that runs entirely within the Node.js process and persists to disk. This ensures zero external database installations, zero port conflicts, and guarantees the project runs immediately on any evaluation PC with zero configuration.
-
-### Q2: How does the system handle appointment scheduling conflicts?
-> **Answer**: When a patient attempts to book a slot, the system queries the `appointments` table for existing non-cancelled records matching the same `doctor_id`, `appointment_date`, and `time_slot`. If a clash exists, it rejects the request with an HTTP 409 Conflict status. The frontend also fetches live slot statuses in real-time, greying out booked slots.
-
-### Q3: How is Role-Based Access Control (RBAC) implemented?
-> **Answer**: RBAC is enforced on both ends:
-> 1. **Backend**: Custom Express middleware `authenticate` decrypts and verifies the JWT token, and `authorize(...roles)` blocks unauthorized access with HTTP 403 Forbidden.
-> 2. **Frontend**: The `ProtectedRoute` component intercepts navigation and redirects users to their designated role dashboard if they try to access unauthorized routes.
-
-### Q4: How are prescriptions and medical notes stored?
-> **Answer**: Prescriptions are stored as structured JSON arrays containing medication name, dosage, timing (Before/After food), and duration. The system formats this data into an official printable clinical slip with the hospital's letterhead and doctor's signature box.
+- [docs/assets/banner.svg](docs/assets/banner.svg) — Custom vector hero banner used in this README (pure static SVG, no external fonts or scripts).
+- [test_e2e.js](test_e2e.js) — Executable 11-check verification script documenting core booking, conflict-prevention, consultation, and cancellation flows.
 
 ---
 
-**Developed for Academic Evaluation • D. Y. Patil Medical College, Hospital & Research Centre, Kolhapur**
-#   H o s p i t a l - M a n a g e m e n t  
- 
+<div align="center">
+
+<p>
+  <strong>Built by <a href="https://github.com/Samarth2803">Samarth Powar</a></strong><br />
+  <sub>D. Y. Patil Medical College, Hospital &amp; Research Centre, Kadamwadi, Kolhapur · Academic Evaluation Project</sub>
+</p>
+
+<p>
+  <sub>License: No <code>LICENSE</code> file is currently included in this repository — all rights reserved by the author unless otherwise specified.</sub>
+</p>
+
+<p>
+  <a href="#why-this-project">Back to Top ↑</a>
+</p>
+
+</div>
