@@ -242,3 +242,5 @@ erDiagram
 ---
 
 **Developed for Academic Evaluation • D. Y. Patil Medical College, Hospital & Research Centre, Kolhapur**
+#   H o s p i t a l - M a n a g e m e n t  
+ 
